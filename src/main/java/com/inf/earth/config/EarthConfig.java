@@ -32,7 +32,7 @@ public class EarthConfig {
         this.exportConfig = builder.exportConfig;
     }
 
-    public void generate() {
+    public void generate() throws IOException {
         Spherical spherical = new Spherical(seed, kernelRadius);
 
         HeightFunction terrain = buildHeightFunction(spherical);
@@ -43,13 +43,9 @@ public class EarthConfig {
                 exportConfig.latSteps(),
                 exportConfig.radius(),
                 exportConfig.heightScale());
-        try {
-            String full = "%s.%s".formatted(exportConfig.name(), exportConfig.format());
-            exporter.export(Path.of(full), exportConfig.format());
-            logger.info("Export succeeded: {}", exportConfig.name());
-        } catch (IOException error) {
-            logger.error("Export failed: {}", exportConfig.name(), error);
-        }
+        Path path = Path.of("%s.%s".formatted(exportConfig.name(), exportConfig.format()));
+        exporter.export(path, exportConfig.format());
+        logger.info("Export succeeded: {}", path);
     }
 
     private HeightFunction buildHeightFunction(Spherical spherical) {
@@ -198,7 +194,7 @@ public class EarthConfig {
                                 .latSteps(256)
                                 .radius(1.0)
                                 .heightScale(0.015)
-                                .name("earth.obj")
+                                .name("earth")
                                 .build());
     }
 }

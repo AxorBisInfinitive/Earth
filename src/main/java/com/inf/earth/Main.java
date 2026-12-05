@@ -1,20 +1,23 @@
 package com.inf.earth;
 
-import com.inf.earth.config.*;
+import java.io.IOException;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+import com.inf.earth.config.EarthConfig;
+import com.inf.earth.config.ExportConfig;
+import com.inf.earth.config.FbmDetailConfig;
 
 public class Main {
     private static final Logger logger = LoggerFactory.getLogger("Earth");
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern(
             "yyyy-MM-dd HH:mm:ss.SSS G", Locale.ENGLISH);
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         logger.info(ZonedDateTime.now().format(formatter));
 
         long seed = System.currentTimeMillis();

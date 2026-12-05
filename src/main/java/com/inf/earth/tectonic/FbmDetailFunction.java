@@ -64,13 +64,20 @@ public class FbmDetailFunction implements HeightFunction {
     @Override
     public double evaluate(double x, double y, double z) {
         double base = landMask.evaluate(x, y, z);
-        double landFactor = smoothstep(-shoreTransition, shoreTransition, base);
+        if (octaves == 0 || amplitude == 0.0) {
+            return base;
+        }
+        double landFactor = coastBlend(base);
         double detail = spherical.fbm(x, y, z, baseFreq, octaves, lacunarity, gain);
         return base + detail * landFactor * amplitude;
     }
 
-    private double smoothstep(double edge0, double edge1, double x) {
-        double t = Math.max(0, Math.min((x - edge0) / (edge1 - edge0), 1.0));
+    private double coastBlend(double base) {
+        // Normalize against the half-width before doubling it could overflow.
+        double normalized = Double.isFinite(shoreTransition)
+                ? 0.5 + 0.5 * (base / shoreTransition)
+                : (base + shoreTransition) / (2.0 * shoreTransition);
+        double t = Math.max(0.0, Math.min(normalized, 1.0));
         return t * t * (3 - 2 * t);
     }
 }

@@ -96,14 +96,25 @@ public class FractalWarpedHeightFunction implements HeightFunction {
                 warpBaseFreq, warpOctaves,
                 warpLacunarity, warpGain,
                 warpStrength, noiseFreq);
-        double t = smoothstep(seaLevelNoise - transition, seaLevelNoise + transition, raw);
-        double height = oceanDepth + t * (landMax - oceanDepth);
-        double offset = -(oceanDepth + landMax) / 2.0;
-        return height + offset;
+        double t = coastBlend(raw);
+        if (oceanDepth <= 0.0 && landMax >= 0.0) {
+            // Scale each side separately so seaLevelNoise still maps to zero with asymmetric bounds.
+            return t < 0.5 ? oceanDepth * (1.0 - 2.0 * t) : landMax * (2.0 * t - 1.0);
+        }
+        return (1.0 - t) * oceanDepth + t * landMax;
     }
 
-    private double smoothstep(double edge0, double edge1, double x) {
-        double t = Math.max(0, Math.min((x - edge0) / (edge1 - edge0), 1.0));
+    private double coastBlend(double raw) {
+        double normalized;
+        if (transition > 0.0 && Double.isFinite(transition)) {
+            // Subtract the center first so a positive width cannot disappear when both endpoints round to it.
+            normalized = 0.5 + 0.5 * ((raw - seaLevelNoise) / transition);
+        } else {
+            double lower = seaLevelNoise - transition;
+            double upper = seaLevelNoise + transition;
+            normalized = (raw - lower) / (upper - lower);
+        }
+        double t = Math.max(0.0, Math.min(normalized, 1.0));
         return t * t * (3 - 2 * t);
     }
 }
