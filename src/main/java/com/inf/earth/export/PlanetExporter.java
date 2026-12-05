@@ -53,14 +53,13 @@ public class PlanetExporter {
     }
 
     /** Replaces the supplied path only after writing and validating the mesh. PLY splits positions at UV seams. */
-    public void export(Path path, String format) throws IOException {
-        if ("ply".equalsIgnoreCase(format)) {
-            publish(path, Layout.PLY_VERTEX_UV);
-        } else if ("obj".equalsIgnoreCase(format)) {
-            publish(path, Layout.OBJ);
-        } else {
-            throw new IllegalArgumentException("Unsupported export format: " + format);
-        }
+    public void export(Path path, ExportFormat format) throws IOException {
+        Layout layout = switch (format) {
+            case OBJ -> Layout.OBJ;
+            case PLY -> Layout.PLY_VERTEX_UV;
+            case null -> throw new IllegalArgumentException("Export format is required");
+        };
+        publish(path, layout);
     }
 
     /** Keeps PLY indices welded. Readers must use face texcoord to recover UVs at the seam and poles. */

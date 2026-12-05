@@ -1,12 +1,20 @@
 package com.inf.earth.config;
 
+import com.inf.earth.export.ExportFormat;
+
 public record ExportConfig(
                 int lonSteps,
                 int latSteps,
                 double radius,
                 double heightScale,
                 String name,
-                String format) {
+                ExportFormat format) {
+
+        public ExportConfig {
+                if (format == null) {
+                        throw new IllegalArgumentException("Export format is required");
+                }
+        }
 
         public static Builder builder() {
                 return new Builder();
@@ -18,7 +26,7 @@ public record ExportConfig(
                 private double radius = 1.0;
                 private double heightScale = 0.01;
                 private String name = "earth";
-                private String format = "obj";
+                private ExportFormat format = ExportFormat.OBJ;
 
                 public Builder lonSteps(int v) {
                         this.lonSteps = v;
@@ -45,7 +53,7 @@ public record ExportConfig(
                         return this;
                 }
 
-                public Builder format(String v) {
+                public Builder format(ExportFormat v) {
                         this.format = v;
                         return this;
                 }
@@ -62,6 +70,6 @@ public record ExportConfig(
                                 0,
                                 0,
                                 "earth",
-                                "obj");
+                                ExportFormat.OBJ);
         }
 }

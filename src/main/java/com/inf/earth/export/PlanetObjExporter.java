@@ -18,6 +18,6 @@ public class PlanetObjExporter {
     }
 
     public void export(Path objPath) throws IOException {
-        exporter.export(objPath, "obj");
+        exporter.export(objPath, ExportFormat.OBJ);
     }
 }

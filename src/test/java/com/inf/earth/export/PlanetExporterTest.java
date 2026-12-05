@@ -35,7 +35,7 @@ class PlanetExporterTest {
     @Test
     void plyVertexUvsMatchFaceUvsAcrossTheSeamAndBothPoles() throws IOException {
         Path path = directory.resolve("earth.ply");
-        new PlanetExporter(FLAT, 8, 3, 1.0, 0.01).export(path, "PLY");
+        new PlanetExporter(FLAT, 8, 3, 1.0, 0.01).export(path, ExportFormat.PLY);
         PlyData ply = readPly(path, 34, 32);
 
         assertArrayEquals(new double[] { 0, 1, 0 }, ply.vertices().getFirst());
@@ -127,7 +127,7 @@ class PlanetExporterTest {
         Locale original = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
-            new PlanetExporter(FLAT, 4, 3, 1.0, 0.01).export(standard, "OBJ");
+            new PlanetExporter(FLAT, 4, 3, 1.0, 0.01).export(standard, ExportFormat.OBJ);
             new PlanetObjExporter(FLAT, 4, 3, 1.0, 0.01).export(legacy);
         } finally {
             Locale.setDefault(Locale.Category.FORMAT, original);
@@ -168,7 +168,7 @@ class PlanetExporterTest {
     @Test
     void objDoesNotRoundNearbyPolarVerticesTogether() throws IOException {
         Path path = directory.resolve("precise.obj");
-        new PlanetExporter(FLAT, 512, 512, 1.0, 0.01).export(path, "obj");
+        new PlanetExporter(FLAT, 512, 512, 1.0, 0.01).export(path, ExportFormat.OBJ);
 
         try (var lines = Files.lines(path)) {
             List<String> vertices = lines.filter(line -> line.startsWith("v ")).limit(5).toList();
@@ -183,7 +183,7 @@ class PlanetExporterTest {
     @Test
     void minimumResolutionStillMakesAClosedSphere() throws IOException {
         Path path = directory.resolve("minimum.obj");
-        new PlanetExporter(FLAT, 3, 2, 1.0, 0.01).export(path, "obj");
+        new PlanetExporter(FLAT, 3, 2, 1.0, 0.01).export(path, ExportFormat.OBJ);
         assertOutwardObj(path, 5, 6);
     }
 
@@ -200,20 +200,21 @@ class PlanetExporterTest {
     }
 
     @Test
-    void unsupportedFormatDoesNotSampleTerrainOrCreateAnOutputFile() {
-        Path path = directory.resolve("earth.stl");
+    void missingFormatDoesNotSampleTerrainOrCreateAnOutputFile() {
+        Path path = directory.resolve("earth.obj");
         PlanetExporter exporter = new PlanetExporter((x, y, z) -> {
-            throw new AssertionError("Unsupported formats must be rejected before terrain is sampled");
+            throw new AssertionError("Missing format must be rejected before terrain is sampled");
         }, 4, 3, 1.0, 0.01);
 
-        assertThrows(IllegalArgumentException.class, () -> exporter.export(path, "stl"));
+        assertThrows(IllegalArgumentException.class, () -> exporter.export(path, null));
+        assertThrows(IllegalArgumentException.class, () -> ExportConfig.builder().format(null).build());
         assertFalse(Files.exists(path));
     }
 
     @Test
     void failedSamplingDoesNotPublishOrReplaceAFileAndSuccessfulExportReplacesIt() throws IOException {
-        for (String format : List.of("obj", "ply")) {
-            Path path = directory.resolve("target." + format);
+        for (ExportFormat format : ExportFormat.values()) {
+            Path path = directory.resolve("target." + format.extension());
             PlanetExporter broken = new PlanetExporter((x, y, z) -> {
                 if (y != 1.0) {
                     throw new IllegalStateException("Sampling failed");
@@ -246,8 +247,8 @@ class PlanetExporterTest {
         Path split = directory.resolve("tiny.ply");
         Path welded = directory.resolve("welded.ply");
 
-        exporter.export(obj, "obj");
-        exporter.export(split, "ply");
+        exporter.export(obj, ExportFormat.OBJ);
+        exporter.export(split, ExportFormat.PLY);
         exporter.exportWeldedPly(welded);
 
         assertArrayEquals(north, parseCoordinates(Files.readAllLines(obj).get(1)));
@@ -257,8 +258,8 @@ class PlanetExporterTest {
 
     @Test
     void invalidSampledRadiiCannotReplaceAnExistingMesh() throws IOException {
-        for (String format : List.of("obj", "ply")) {
-            Path path = directory.resolve("target." + format);
+        for (ExportFormat format : ExportFormat.values()) {
+            Path path = directory.resolve("target." + format.extension());
             new PlanetExporter(FLAT, 4, 3, 1.0, 0.01).export(path, format);
             byte[] previous = Files.readAllBytes(path);
             for (double height : new double[] { -0.5, -1.0, Double.NaN, Double.POSITIVE_INFINITY }) {
@@ -277,17 +278,17 @@ class PlanetExporterTest {
     void plyRejectsOverflowAndFacesThatCollapseAtFloatPrecision() throws IOException {
         Path path = directory.resolve("invalid.ply");
         PlanetExporter overflow = new PlanetExporter(FLAT, 4, 3, 1e39, 0.0);
-        IOException outOfRange = assertThrows(IOException.class, () -> overflow.export(path, "ply"));
+        IOException outOfRange = assertThrows(IOException.class, () -> overflow.export(path, ExportFormat.PLY));
         assertTrue(outOfRange.getMessage().contains("PLY float range"));
         for (double tinyRadius : new double[] { 1e-46, Float.MIN_VALUE }) {
             PlanetExporter underflow = new PlanetExporter(FLAT, 8, 8, tinyRadius, 0.0);
-            IOException collapse = assertThrows(IOException.class, () -> underflow.export(path, "ply"));
+            IOException collapse = assertThrows(IOException.class, () -> underflow.export(path, ExportFormat.PLY));
             assertTrue(collapse.getMessage().contains("collapse"));
             assertThrows(IOException.class, () -> underflow.exportWeldedPly(path));
         }
         assertDirectoryEntries();
         for (double radius : new double[] { 1e-200, 1e200 }) {
-            new PlanetExporter(FLAT, 4, 3, radius, 0.0).export(path, "obj");
+            new PlanetExporter(FLAT, 4, 3, radius, 0.0).export(path, ExportFormat.OBJ);
             assertArrayEquals(new double[] { 0, radius, 0 }, parseCoordinates(Files.readAllLines(path).get(1)));
         }
     }
@@ -298,11 +299,11 @@ class PlanetExporterTest {
                 ? 1e20 : 0.0;
         PlanetExporter exporter = new PlanetExporter(spike, 8, 4, 1.0, 1.0);
         Path obj = directory.resolve("spike.obj");
-        exporter.export(obj, "obj");
+        exporter.export(obj, ExportFormat.OBJ);
         assertOutwardObj(obj, 26, 48);
 
         Path ply = directory.resolve("spike.ply");
-        exporter.export(ply, "ply");
+        exporter.export(ply, ExportFormat.PLY);
         PlyData split = readPly(ply, 43, 48);
         assertOutwardFaces(split.vertices(), split.faces());
 
@@ -317,15 +318,15 @@ class PlanetExporterTest {
         HeightFunction lowSpot = (x, y, z) -> x < 0.0 && y > 0.8 && z < -0.5 ? -3 * unit : 0.0;
         PlanetExporter exporter = new PlanetExporter(lowSpot, 3, 5, 4 * unit, 1.0);
         Path obj = directory.resolve("unfolded.obj");
-        exporter.export(obj, "obj");
+        exporter.export(obj, ExportFormat.OBJ);
         assertOutwardObj(obj, 14, 24);
         Files.delete(obj);
 
         Path ply = directory.resolve("existing.ply");
-        new PlanetExporter(FLAT, 4, 2, unit, 0.0).export(ply, "ply");
+        new PlanetExporter(FLAT, 4, 2, unit, 0.0).export(ply, ExportFormat.PLY);
         byte[] previous = Files.readAllBytes(ply);
 
-        IOException splitFailure = assertThrows(IOException.class, () -> exporter.export(ply, "ply"));
+        IOException splitFailure = assertThrows(IOException.class, () -> exporter.export(ply, ExportFormat.PLY));
         assertTrue(splitFailure.getMessage().contains("inward"));
         assertArrayEquals(previous, Files.readAllBytes(ply));
         assertDirectoryEntries(ply);

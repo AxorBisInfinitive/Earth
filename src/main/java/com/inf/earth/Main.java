@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import com.inf.earth.config.EarthConfig;
 import com.inf.earth.config.ExportConfig;
 import com.inf.earth.config.FbmDetailConfig;
+import com.inf.earth.export.ExportFormat;
 
 public class Main {
     private static final Logger logger = LoggerFactory.getLogger("Earth");
@@ -58,7 +59,7 @@ public class Main {
                                 .radius(1.0)
                                 .heightScale(0.025)
                                 .name("earth")
-                                .format("ply")
+                                .format(ExportFormat.PLY)
                                 .build())
                 .build();
         logger.info(earth.toParameterSummary());

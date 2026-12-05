@@ -43,7 +43,7 @@ public class EarthConfig {
                 exportConfig.latSteps(),
                 exportConfig.radius(),
                 exportConfig.heightScale());
-        Path path = Path.of("%s.%s".formatted(exportConfig.name(), exportConfig.format()));
+        Path path = Path.of("%s.%s".formatted(exportConfig.name(), exportConfig.format().extension()));
         exporter.export(path, exportConfig.format());
         logger.info("Export succeeded: {}", path);
     }
@@ -157,7 +157,7 @@ public class EarthConfig {
         sb.append(String.format("  radius:          %.4f\n", exportConfig.radius()));
         sb.append(String.format("  heightScale:     %.4f\n", exportConfig.heightScale()));
         sb.append(String.format("  name:            %s\n", exportConfig.name()));
-        sb.append(String.format("  format:          %s\n", exportConfig.format()));
+        sb.append(String.format("  format:          %s\n", exportConfig.format().extension()));
         sb.append("========================================");
         return sb.toString();
     }
