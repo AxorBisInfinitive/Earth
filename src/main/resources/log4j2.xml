@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration>
+    <Properties>
+        <Property name="logPattern">[%d{HH:mm:ss}] [%thread/%level] (%c{1}): %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+        <Console name="CONSOLE">
+            <PatternLayout pattern="${logPattern}" charset="UTF-8" />
+        </Console>
+
+        <RollingFile name="FILE" fileName="logs/latest.log"
+            filePattern="logs/earth.%d{yyyy-MM-dd}.%i.log.gz">
+            <PatternLayout pattern="${logPattern}" charset="UTF-8" />
+            <Policies>
+                <TimeBasedTriggeringPolicy />
+                <SizeBasedTriggeringPolicy size="10 MB" />
+            </Policies>
+            <DefaultRolloverStrategy fileIndex="nomax" min="0">
+                <Delete basePath="logs">
+                    <SortByModificationTime recentFirst="true" />
+                    <IfFileName regex="earth\.\d{4}-\d{2}-\d{2}\.\d+\.log\.gz">
+                        <IfAny>
+                            <IfLastModified age="P30D" />
+                            <IfAccumulatedFileSize exceeds="1 GB" />
+                        </IfAny>
+                    </IfFileName>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <Root level="INFO">
+            <AppenderRef ref="CONSOLE" />
+            <AppenderRef ref="FILE" />
+        </Root>
+    </Loggers>
+</Configuration>

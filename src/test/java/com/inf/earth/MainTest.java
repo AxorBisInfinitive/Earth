@@ -32,6 +32,7 @@ class MainTest {
         assertTrue(result.output().contains("IOException") || result.output().contains("FileSystemException")
                 || result.output().contains("AccessDeniedException"), result.output());
         assertTrue(result.output().contains("Seed: -42"), result.output());
+        assertTrue(Files.readString(directory.resolve("logs/latest.log")).contains("[Earth/INFO]: Seed: -42"));
         assertTrue(result.output().contains("format:          ply"), result.output());
         assertTrue(result.output().contains(blockedPath + ": Target is a directory"), result.output());
         assertTrue(Files.isDirectory(blockedPath));
