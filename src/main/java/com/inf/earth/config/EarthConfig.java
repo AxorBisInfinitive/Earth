@@ -33,6 +33,11 @@ public class EarthConfig {
     }
 
     public void generate() throws IOException {
+        Path path = Path.of("%s.%s".formatted(exportConfig.name(), exportConfig.format().extension()));
+        generate(path);
+    }
+
+    public void generate(Path path) throws IOException {
         Spherical spherical = new Spherical(seed, kernelRadius);
 
         HeightFunction terrain = buildHeightFunction(spherical);
@@ -43,7 +48,6 @@ public class EarthConfig {
                 exportConfig.latSteps(),
                 exportConfig.radius(),
                 exportConfig.heightScale());
-        Path path = Path.of("%s.%s".formatted(exportConfig.name(), exportConfig.format().extension()));
         exporter.export(path, exportConfig.format());
         logger.info("Export succeeded: {}", path);
     }

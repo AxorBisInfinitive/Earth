@@ -1,6 +1,7 @@
 package com.inf.earth;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -19,9 +20,15 @@ public class Main {
             "yyyy-MM-dd HH:mm:ss.SSS G", Locale.ENGLISH);
 
     public static void main(String[] args) throws IOException {
-        logger.info(ZonedDateTime.now().format(formatter));
+        String output = System.getProperty("output");
+        if (output == null || output.isBlank()) {
+            throw new IllegalArgumentException("Specify the export file path with -Doutput=<path>");
+        }
+        Path outputPath = Path.of(output);
+        long seed = readSeed();
+        ExportFormat format = readFormat();
 
-        long seed = System.currentTimeMillis();
+        logger.info(ZonedDateTime.now().format(formatter));
         logger.info("Seed: %d".formatted(seed));
 
         EarthConfig earth = EarthConfig.supercontinent50c50(seed)
@@ -58,11 +65,31 @@ public class Main {
                                 .latSteps(2048)
                                 .radius(1.0)
                                 .heightScale(0.025)
-                                .name("earth")
-                                .format(ExportFormat.PLY)
+                                .format(format)
                                 .build())
                 .build();
         logger.info(earth.toParameterSummary());
-        earth.generate();
+        earth.generate(outputPath);
+    }
+
+    private static long readSeed() {
+        String seed = System.getProperty("seed");
+        if (seed == null) {
+            return System.currentTimeMillis();
+        }
+        try {
+            return Long.parseLong(seed);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("-Dseed must be a signed 64-bit integer: " + seed, e);
+        }
+    }
+
+    private static ExportFormat readFormat() {
+        String format = System.getProperty("format", "obj");
+        try {
+            return ExportFormat.valueOf(format.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("-Dformat must be obj or ply: " + format, e);
+        }
     }
 }
