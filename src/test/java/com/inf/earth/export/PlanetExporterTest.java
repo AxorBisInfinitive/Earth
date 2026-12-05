@@ -121,20 +121,17 @@ class PlanetExporterTest {
     }
 
     @Test
-    void bothObjExportersPreserveSeamUvsWithoutDuplicatingPositions() throws IOException {
-        Path standard = directory.resolve("earth.obj");
-        Path legacy = directory.resolve("legacy.obj");
+    void objPreservesSeamUvsWithoutDuplicatingPositions() throws IOException {
+        Path path = directory.resolve("earth.obj");
         Locale original = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
-            new PlanetExporter(FLAT, 4, 3, 1.0, 0.01).export(standard, ExportFormat.OBJ);
-            new PlanetObjExporter(FLAT, 4, 3, 1.0, 0.01).export(legacy);
+            new PlanetExporter(FLAT, 4, 3, 1.0, 0.01).export(path, ExportFormat.OBJ);
         } finally {
             Locale.setDefault(Locale.Category.FORMAT, original);
         }
 
-        List<String> lines = Files.readAllLines(standard);
-        assertEquals(lines, Files.readAllLines(legacy));
+        List<String> lines = Files.readAllLines(path);
         assertTrue(lines.stream().noneMatch(line -> line.startsWith("mtllib ")));
         List<double[]> vertices = lines.stream().filter(line -> line.startsWith("v "))
                 .map(PlanetExporterTest::parseCoordinates).toList();
@@ -192,8 +189,6 @@ class PlanetExporterTest {
         for (int[] steps : new int[][] { { 4, 1 }, { 0, 3 }, { 2, 3 }, { Integer.MAX_VALUE, 3 } }) {
             assertThrows(IllegalArgumentException.class,
                     () -> new PlanetExporter(FLAT, steps[0], steps[1], 1.0, 0.01));
-            assertThrows(IllegalArgumentException.class,
-                    () -> new PlanetObjExporter(FLAT, steps[0], steps[1], 1.0, 0.01));
         }
         EarthConfig zero = EarthConfig.builder().exportConfig(ExportConfig.zero()).build();
         assertThrows(IllegalArgumentException.class, zero::generate);
